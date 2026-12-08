@@ -22,6 +22,8 @@ body{margin:0;min-height:100vh;color:var(--ink);font-family:"Zen Maru Gothic","H
   background:radial-gradient(circle at 12px 12px,var(--dot) 3px,transparent 4px) 0 0/28px 28px,linear-gradient(135deg,var(--bg1),var(--bg2) 50%,var(--bg3))}
 main{max-width:900px;margin:0 auto;padding:10px 16px 14px;height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));display:flex;flex-direction:column}
 .brand{font-size:1rem;font-weight:700;letter-spacing:.32em;text-align:center;color:var(--accent);margin:0 0 6px}
+.back{align-self:flex-start;font-size:.85rem;font-weight:700;color:var(--muted);text-decoration:none;padding:4px 2px}
+.back:hover,.back:focus-visible{color:var(--accent)}
 .opts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 14px;margin-bottom:12px;font-size:.85rem;color:var(--muted)}
 .seg{display:inline-flex;background:var(--surface);border:2px solid var(--line);border-radius:999px;overflow:hidden}
 .seg button{border:0;background:transparent;color:var(--ink);font:inherit;padding:5px 12px;cursor:pointer}
@@ -47,6 +49,7 @@ main{max-width:900px;margin:0 auto;padding:10px 16px 14px;height:calc(100vh - en
 </head>
 <body>
 <main>
+  <a class="back" href="https://dahlia-music-school.github.io/">← 教材集トップへ</a>
   <div class="brand">DAHLIA MUSIC SCHOOL</div>
   <div class="opts">
     <span>範囲 <span class="seg" id="segRange">
