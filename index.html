@@ -40,6 +40,7 @@ main{max-width:900px;margin:0 auto;padding:10px 16px 14px;height:calc(100vh - en
 .keys button:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .keys button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
 .keys button.wrong{background:var(--ng);color:#fff;border-color:var(--ng)}
+.credit{font-size:.68rem;color:var(--muted);text-align:center;margin-top:8px}.credit a{color:inherit}
 .hint{font-size:.78rem;color:var(--muted);margin-top:12px;text-align:center}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .shake{animation:shake .25s}
@@ -68,6 +69,7 @@ main{max-width:900px;margin:0 auto;padding:10px 16px 14px;height:calc(100vh - en
   <div class="score" id="score"></div>
   <div class="fb" id="fb" aria-live="polite">この音は？</div>
   <div class="keys" id="keys"></div>
+  <div class="credit">ピアノ音源: <a href="https://sfzinstruments.github.io/pianos/salamander" target="_blank" rel="noopener">Salamander Grand Piano</a> (Alexander Holm, CC-BY 3.0)</div>
 </main>
 <script>
 (function(){
@@ -129,7 +131,7 @@ main{max-width:900px;margin:0 auto;padding:10px 16px 14px;height:calc(100vh - en
       if(ac&&ac.state==="running"&&sil&&!sil.paused)return;
       if(navigator.audioSession)navigator.audioSession.type="playback";
       var AC=window.AudioContext||window.webkitAudioContext;
-      if(!ac&&AC)ac=new AC();
+      if(!ac&&AC){ac=new AC();decodeAll()}
       if(ac){
         if(ac.state!=="running")ac.resume();
         var sr=ac.createBufferSource();sr.buffer=ac.createBuffer(1,1,22050);sr.connect(ac.destination);sr.start(0);
@@ -145,9 +147,37 @@ main{max-width:900px;margin:0 auto;padding:10px 16px 14px;height:calc(100vh - en
     if(ac.state==="running")tone(d);
     else ac.resume().then(function(){tone(d)}).catch(function(){});
   }
+  // ピアノ音源: Salamander Grand Piano (Alexander Holm, CC-BY 3.0)。短3度おきの録音を音程補正して使う
+  var PS=[["Ds2",39],["Fs2",42],["A2",45],["C3",48],["Ds3",51],["Fs3",54],["A3",57],["C4",60],["Ds4",63],["Fs4",66],["A4",69],["C5",72],["Ds5",75],["Fs5",78],["A5",81]];
+  var praw={},pbuf={};
+  PS.forEach(function(p){
+    if(!window.fetch)return;
+    fetch("piano/"+p[0]+".mp3").then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(a){praw[p[1]]=a;decodeAll()}).catch(function(){});
+  });
+  function decodeAll(){
+    if(!ac)return;
+    Object.keys(praw).forEach(function(k){
+      var a=praw[k];delete praw[k];
+      var ok=function(b){pbuf[k]=b},ng=function(){};
+      try{var pr=ac.decodeAudioData(a,ok,ng);if(pr&&pr.catch)pr.catch(ng)}catch(e){}
+    });
+  }
+  function piano(m){
+    var best=null,bd=99;
+    Object.keys(pbuf).forEach(function(k){var dd=Math.abs(m-k);if(dd<bd){bd=dd;best=k}});
+    if(best===null||bd>3)return false;
+    var t=ac.currentTime,src=ac.createBufferSource(),g=ac.createGain();
+    src.buffer=pbuf[best];src.playbackRate.value=Math.pow(2,(m-best)/12);
+    g.gain.setValueAtTime(.9,t);g.gain.setValueAtTime(.9,t+1.4);g.gain.exponentialRampToValueAtTime(.001,t+3);
+    src.connect(g);g.connect(ac.destination);src.start(t);src.stop(t+3.05);
+    return true;
+  }
   function tone(d){
     try{
-      var m=12*(Math.floor(d/7)+1)+[0,2,4,5,7,9,11][d%7],f=440*Math.pow(2,(m-69)/12),t=ac.currentTime;
+      var m=12*(Math.floor(d/7)+1)+[0,2,4,5,7,9,11][d%7];
+      if(piano(m))return;
+      // 音源の読み込み前だけ、簡易合成音で鳴らす
+      var f=440*Math.pow(2,(m-69)/12),t=ac.currentTime;
       var g=ac.createGain();g.connect(ac.destination);
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.6);
       [[1,"triangle",1],[2,"sine",.35],[3,"sine",.12]].forEach(function(p){
